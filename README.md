@@ -1,146 +1,138 @@
-# 📄 Automated Document Processing Pipeline
+# 📄 Automated Document Processing (OCR + FastAPI)
 
-A full-stack project that extracts, validates, and stores structured data from documents (images/PDFs) using OCR and FastAPI.
+This project lets you upload an invoice/receipt image, run OCR (Tesseract), extract key fields, validate them, and save the result as JSON.
 
----
+## ✅ What it supports (current)
 
-## 🚀 Features
+- Upload **images only**: `.jpg`, `.jpeg`, `.png`
+- OCR using **Tesseract** (must be installed on your machine)
+- Extract fields:
+  - Name
+  - Date
+  - Amount
+  - Invoice ID
+- Save results to JSON under `backend/storage/outputs/`
+- Optional MongoDB save (if configured)
 
-* 📤 Upload documents (PDF, JPG, PNG, etc.)
-* 🔍 Extract text using **Tesseract OCR**
-* 🧠 Automatically extract key fields:
+## 🧰 Tech Stack
 
-  * Name
-  * Date
-  * Amount
-  * Invoice ID
-* ✅ Validate extracted data
-* 💾 Save results as JSON
-* 🗄️ Optional MongoDB storage
-* 🌐 Simple frontend UI for interaction
+- Backend: FastAPI + Uvicorn
+- OCR: Tesseract + pytesseract
+- Image handling: Pillow
+- Frontend: plain HTML/CSS/JS (served by the backend)
+- Database (optional): MongoDB (PyMongo)
 
----
-
-## 🏗️ Tech Stack
-
-| Layer     | Technology            |
-| --------- | --------------------- |
-| Backend   | FastAPI               |
-| OCR       | Tesseract             |
-| Image/PDF | PIL + PyMuPDF         |
-| Database  | MongoDB (optional)    |
-| Frontend  | HTML, CSS, JavaScript |
-
----
-
-## 📁 Project Structure
+## 📁 Folder Structure
 
 ```
-automated_document_processing/
-│
-├── main.py              # FastAPI app
-├── ocr.py               # OCR logic
-├── extractor.py         # Field extraction
-├── validator.py         # Validation logic
-├── database.py          # MongoDB integration
-├── utils.py             # Helper functions
-│
-├── index.html           # Frontend UI
-│
-├── uploads/             # Uploaded files
-├── outputs/             # JSON outputs
-│
-├── .env                 # Environment variables
+automated-document-processing/
+├── backend/
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── main.py          # FastAPI app (routes)
+│   │   ├── ocr.py           # OCR logic
+│   │   ├── extractor.py     # Extraction + confidence scoring
+│   │   ├── validator.py     # Validation rules
+│   │   ├── database.py      # MongoDB integration (optional)
+│   │   └── utils.py         # File save helpers
+│   └── storage/
+│       ├── uploads/         # Saved uploaded images
+│       └── outputs/         # Saved JSON outputs
+├── frontend/
+│   └── index.html           # UI (served at http://127.0.0.1:8000/)
+├── requirements.txt
+├── .env.example
 └── README.md
 ```
 
----
+## 🚀 Run From Start to Finish (Beginner Steps)
 
-## ⚙️ Setup Instructions
+### 1) Install Python packages
 
-### 1️⃣ Install Dependencies
+Create and activate a virtual environment (recommended):
 
-```bash
-pip install fastapi uvicorn pytesseract pillow pymupdf python-multipart pymongo
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
----
+Install dependencies:
 
-### 2️⃣ Install Tesseract OCR
+```powershell
+pip install -r requirements.txt
+```
 
-Download & install:
+### 2) Install Tesseract OCR
 
-👉 https://github.com/UB-Mannheim/tesseract/wiki
+1. Download & install (Windows):
+   https://github.com/UB-Mannheim/tesseract/wiki
+2. Verify it works:
 
-After install, verify:
-
-```bash
+```powershell
 tesseract --version
 ```
 
----
+If `tesseract` is not recognized, you can still run the project by setting `TESSERACT_CMD` in your `.env` (next step).
 
-### 3️⃣ Configure `.env`
+### 3) Create your `.env`
+
+Copy `.env.example` to `.env` and edit it:
 
 ```env
+# MongoDB (optional)
 MONGO_URI=
 DB_NAME=document_db
-COLLECTION_NAME=documents
 
-UPLOAD_DIR=uploads
-OUTPUT_DIR=outputs
+# Storage paths (relative to ./backend)
+UPLOAD_DIR=storage/uploads
+OUTPUT_DIR=storage/outputs
 
+# Tesseract (Windows example)
 TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
 ```
 
----
+Notes:
 
-### 4️⃣ Run Backend
+- If you don’t want MongoDB, you can leave `MONGO_URI` empty. The API will still work; DB save will fail silently and return `"local-id"`.
+- Do not commit `.env` to GitHub.
 
-```bash
-uvicorn main:app --reload
+### 4) Start the backend server
+
+Run the API (from the repo root):
+
+```powershell
+cd backend
+python -m uvicorn app.main:app --reload
 ```
 
-👉 Open API docs:
+Open the UI:
+
+```
+http://127.0.0.1:8000/
+```
+
+Open Swagger API docs:
 
 ```
 http://127.0.0.1:8000/docs
 ```
 
----
+### 5) Upload an image and see the output
 
-### 5️⃣ Run Frontend
+1. Use the UI at `/` to upload an invoice image.
+2. The backend saves:
+   - uploaded image: `backend/storage/uploads/`
+   - JSON output: `backend/storage/outputs/`
 
-#### Option 1 (Recommended)
+## 🔌 API Endpoints
 
-Use VS Code Live Server
+- `GET /` → Frontend UI
+- `GET /api/health` → Health check JSON
+- `POST /process/` → Upload image and extract fields
 
-```
-Right-click index.html → Open with Live Server
-```
-
-#### Option 2
-
-Open manually:
-
-```
-file:///.../index.html
-```
-
----
-
-## 📤 How It Works
-
-1. Upload a document
-2. OCR extracts raw text
-3. Regex extracts fields
-4. Validation checks correctness
-5. JSON is generated
-6. Data optionally stored in MongoDB
-
----
-
-## 📊 Example Output
+## 📦 Example API Response
 
 ```json
 {
@@ -148,41 +140,26 @@ file:///.../index.html
   "data": {
     "name": "John Doe",
     "date": "2024-03-01",
-    "amount": "$1200",
+    "amount": "1200.00",
     "invoice_id": "INV123"
   },
   "errors": [],
+  "confidence": {
+    "name": 80,
+    "date": 75,
+    "amount": 90,
+    "invoice_id": 70
+  },
   "document_id": "local-id",
-  "json_file": "outputs/file.json"
+  "json_file": "backend/storage/outputs/sample.json"
 }
 ```
 
----
+## ⚠️ Troubleshooting
 
-## ⚠️ Known Issues
-
-* OCR accuracy depends on image quality
-* Dates may need normalization
-* Invoice extraction can vary by format
-
----
-
-## 🔥 Future Improvements
-
-* Drag & Drop upload UI
-* File preview before upload
-* Better NLP-based extraction
-* Authentication system
-* Deployment (Render / Vercel / Docker)
-
----
+- If OCR fails, confirm Tesseract is installed and `TESSERACT_CMD` points to `tesseract.exe`.
+- Extraction accuracy depends heavily on image quality and OCR output.
 
 ## 👨‍💻 Author
 
-**Akhil P**
-
----
-
-## ⭐ If you like this project
-
-Give it a ⭐ on GitHub!
+Nirmal sai kumar T

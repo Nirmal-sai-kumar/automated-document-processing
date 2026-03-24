@@ -17,6 +17,13 @@ ENV/
 uploads/
 outputs/
 
+# New backend storage
+backend/storage/uploads/
+backend/storage/outputs/
+
+# Frontend build artifacts (if you add later)
+frontend/dist/
+
 # OS
 .DS_Store
 Thumbs.db
