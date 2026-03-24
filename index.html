@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<title>Automated Document Processing</title>
+
+<style>
+    body {
+        font-family: "Segoe UI", Arial;
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: #333;
+    }
+
+    h1 {
+        text-align: center;
+        color: white;
+        margin-top: 30px;
+        font-size: 32px;
+    }
+
+    .container {
+        max-width: 750px;
+        margin: 30px auto;
+    }
+
+    .card {
+        background: white;
+        padding: 25px;
+        margin-bottom: 25px;
+        border-radius: 15px;
+        box-shadow: 0px 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .upload-box {
+        border: 2px dashed #ccc;
+        padding: 25px;
+        border-radius: 10px;
+        text-align: center;
+    }
+
+    .upload-box:hover {
+        border-color: #667eea;
+    }
+
+    button {
+        margin-top: 10px;
+        padding: 12px 25px;
+        font-size: 15px;
+        border: none;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #00c6ff, #0072ff);
+        color: white;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        transform: scale(1.05);
+    }
+
+    button:disabled {
+        background: gray;
+        cursor: not-allowed;
+    }
+
+    .status {
+        margin-top: 10px;
+        font-size: 14px;
+    }
+
+    .success { color: green; }
+    .error { color: red; }
+
+    .result-box {
+        background: #f9fbff;
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid #e3e9f2;
+    }
+
+    .field {
+        margin: 8px 0;
+    }
+
+    .label {
+        font-weight: bold;
+    }
+
+    .value {
+        color: #0072ff;
+    }
+
+    .error-list {
+        margin-top: 10px;
+        color: red;
+    }
+
+    .loading {
+        color: #0072ff;
+        font-weight: bold;
+    }
+</style>
+</head>
+
+<body>
+
+<h1> .gitignore
+        README.md
+        database.py
+        extractor.py
+        index.html
+        invoice.jpeg
+        main.py
+        ocr.py
+        requirements.txt
+        utils.py
+        validator.py
+ Automated Document Processing Pipeline</h1>
+
+<div class="container">
+
+    <!-- Upload -->
+    <div class="card">
+        <div class="upload-box">
+            <h3>Upload Document</h3>
+
+            <input type="file" id="fileInput"><br>
+
+            <button id="uploadBtn">Extract Data</button>
+
+            <div id="status" class="status">Idle</div>
+        </div>
+    </div>
+
+    <!-- Result -->
+    <div class="card">
+        <h3>Result</h3>
+
+        <div id="result" class="result-box">
+            No data yet
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.getElementById("uploadBtn").addEventListener("click", async () => {
+
+    const fileInput = document.getElementById("fileInput");
+    const status = document.getElementById("status");
+    const resultDiv = document.getElementById("result");
+
+    const file = fileInput.files[0];
+
+    if (!file) {
+        alert("Please select a file first");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        status.innerHTML = "Processing...";
+        status.className = "status loading";
+
+        document.getElementById("uploadBtn").disabled = true;
+
+        const response = await fetch("http://127.0.0.1:8000/process/", {
+            method: "POST",
+            body: formData
+        });
+
+        const contentType = response.headers.get("content-type") || "";
+        const isJson = contentType.includes("application/json");
+        const data = isJson ? await response.json() : null;
+
+        if (!response.ok) {
+            const serverMessage = data?.detail || data?.error || (await response.text());
+            throw new Error(serverMessage || `Request failed with status ${response.status}`);
+        }
+
+        let html = "";
+
+        html += `<div class="field"><span class="label">Name:</span> <span class="value">${data.data.name || "Not Found"}</span></div>`;
+        html += `<div class="field"><span class="label">Date:</span> <span class="value">${data.data.date || "Not Found"}</span></div>`;
+        html += `<div class="field"><span class="label">Amount:</span> <span class="value">${data.data.amount || "Not Found"}</span></div>`;
+        html += `<div class="field"><span class="label">Invoice ID:</span> <span class="value">${data.data.invoice_id || "Not Found"}</span></div>`;
+
+        if (data.errors && data.errors.length > 0) {
+            html += `<div class="error-list"><b>Errors:</b><ul>`;
+            data.errors.forEach(e => {
+                html += `<li>${e}</li>`;
+            });
+            html += `</ul></div>`;
+        } else {
+            html += `<div class="success">✅ No errors</div>`;
+        }
+
+        html += `<div class="field"><b>Saved JSON:</b> ${data.json_file}</div>`;
+
+        resultDiv.innerHTML = html;
+
+        status.innerHTML = "Success";
+        status.className = "status success";
+
+    } catch (error) {
+        resultDiv.innerHTML = `<div class="error">Error: ${error}</div>`;
+        status.innerHTML = "Failed";
+        status.className = "status error";
+    }
+
+    document.getElementById("uploadBtn").disabled = false;
+});
+</script>
+
+</body>
+</html>

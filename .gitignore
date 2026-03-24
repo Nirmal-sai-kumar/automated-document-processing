@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+.pytest_cache/
+
+# Virtual env
+.venv/
+venv/
+ENV/
+
+# Environment secrets
+.env
+
+# Local uploads/outputs
+uploads/
+outputs/
+
+# OS
+.DS_Store
+Thumbs.db
